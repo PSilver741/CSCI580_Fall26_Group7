@@ -53,18 +53,18 @@ class DigitMLP(nn.Module):
     def __init__(self):
         super(DigitMLP, self).__init__()
         self.flatten = nn.Flatten()
-        self.fc1 = nn.Linear(28 * 28, 512)
+        self.fc1 = nn.Linear(28 * 28, 384)  # 28 * 28 = 784 pixels 
         self.relu1 = nn.ReLU()
         self.drop1 = nn.Dropout(0.2)
 
-        self.fc2 = nn.Linear(512, 256)
+        self.fc2 = nn.Linear(384, 192)
         self.relu2 = nn.ReLU()
         self.drop2 = nn.Dropout(0.2)
 
-        self.fc3 = nn.Linear(256, 128)
+        self.fc3 = nn.Linear(192, 96)
         self.relu3 = nn.ReLU()
 
-        self.fc4 = nn.Linear(128, 10)
+        self.fc4 = nn.Linear(96, 10)
 
     def forward(self, x):
         x = self.flatten(x)
@@ -92,8 +92,11 @@ def ProjectDataLoader(folder_path):
             print(f"Skipping invalid filename: {filename}") # Should never happen
             continue
 
+        # make sure images are 28x28 and grayscale
         image = Image.open(file_path).convert("L").resize((28, 28))
         image_array = np.array(image, dtype=np.uint8)
+
+        # if the number is dark on a light background, invert the image to match MNIST format
         if np.mean(image_array[0, :]) > 127:
             image_array = np.array(ImageOps.invert(image), dtype=np.uint8)
 
