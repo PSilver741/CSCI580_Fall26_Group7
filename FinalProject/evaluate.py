@@ -53,18 +53,18 @@ class DigitMLP(nn.Module):
     def __init__(self):
         super(DigitMLP, self).__init__()
         self.flatten = nn.Flatten()
-        self.fc1 = nn.Linear(28 * 28, 384)  # 28 * 28 = 784 pixels 
+        self.fc1 = nn.Linear(28 * 28, 512)  # 28 * 28 = 784 pixels 
         self.relu1 = nn.ReLU()
         self.drop1 = nn.Dropout(0.2)
 
-        self.fc2 = nn.Linear(384, 192)
+        self.fc2 = nn.Linear(512, 256)
         self.relu2 = nn.ReLU()
         self.drop2 = nn.Dropout(0.2)
 
-        self.fc3 = nn.Linear(192, 96)
+        self.fc3 = nn.Linear(256, 128)
         self.relu3 = nn.ReLU()
 
-        self.fc4 = nn.Linear(96, 10)
+        self.fc4 = nn.Linear(128, 10)
 
     def forward(self, x):
         x = self.flatten(x)

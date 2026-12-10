@@ -61,7 +61,7 @@ val_dataset = TransformSubset(val_sub, transform=test_transform)
 
 # Hyperparameters
 BATCH_SIZE = 48
-LEARNING_RATE = 0.05
+LEARNING_RATE = 0.005
 EPOCHS = 10
 
 # These DataLoaders feed the training and validation loops.
@@ -73,18 +73,18 @@ class DigitMLP(nn.Module):
     def __init__(self):
         super(DigitMLP, self).__init__()
         self.flatten = nn.Flatten()
-        self.fc1 = nn.Linear(28 * 28, 384)  # 28 * 28 = 784 pixels 
+        self.fc1 = nn.Linear(28 * 28, 512)  # 28 * 28 = 784 pixels 
         self.relu1 = nn.ReLU()
         self.drop1 = nn.Dropout(0.2)
 
-        self.fc2 = nn.Linear(384, 192)
+        self.fc2 = nn.Linear(512, 256)
         self.relu2 = nn.ReLU()
         self.drop2 = nn.Dropout(0.2)
 
-        self.fc3 = nn.Linear(192, 96)
+        self.fc3 = nn.Linear(256, 128)
         self.relu3 = nn.ReLU()
 
-        self.fc4 = nn.Linear(96, 10)
+        self.fc4 = nn.Linear(128, 10)
 
     def forward(self, x):
         x = self.flatten(x)
@@ -98,7 +98,7 @@ model = DigitMLP().to(device)
 # Print exact architecture stats required for the report
 total_weights = sum(p.numel() for p in model.parameters() if p.requires_grad)
 print("\n--- Model Summary for Report ---")
-print("Layers: Input (784) -> Hidden 1 (384) -> Hidden 2 (192) -> Hidden 3 (96) -> Output (10)")
+print("Layers: Input (784) -> Hidden 1 (512) -> Hidden 2 (256) -> Hidden 3 (128) -> Output (10)")
 print(f"Total Trainable Weights/Parameters: {total_weights:,}\n")
 
 criterion = nn.CrossEntropyLoss()
@@ -126,14 +126,14 @@ for epoch in range(EPOCHS):
     model.eval()      # Set the model to evaluation mode
     running_val_loss = 0.0
     correct_val = 0
-    with torch.no_grad():   # skips computations that won't be used for updates
+    with torch.no_grad():   # Skips computations that won't be used for updates
         for images, labels in val_loader:
             images, labels = images.to(device), labels.to(device)
             outputs = model(images)
             loss = criterion(outputs, labels)
             running_val_loss += loss.item() * images.size(0)
             correct_val += (outputs.argmax(dim=1) == labels).sum().item()
-            # last line is a bit complicated, basically finds put how many predictions were correct
+            # The last line is a bit complicated, basically finds put how many predictions were correct
             # outputs.argmax(dim=1) gives the predicted class for each sample
             # (outputs.argmax(dim=1) == labels) creates a boolean tensor of correct predictions
             # .sum().item() counts the number of correct predictions
@@ -161,7 +161,7 @@ plt.savefig(BASE_DIR / f"loss_curve_{BATCH_SIZE}_{LEARNING_RATE}_{EPOCHS}.png")
 plt.show()
 
 # Save trained model weights
-# running evaluate.py will use  the most recently saved model weights
+# Running evaluate.py will use  the most recently saved model weights
 # because the new one overwrites the previous traind_model.pth
 torch.save(model.state_dict(), MODEL_PATH)
 print(f"Saved trained model weights to: {MODEL_PATH}")
