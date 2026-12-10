@@ -136,7 +136,7 @@ def evaluate_dataset(model, dataloader, title_prefix):
     plt.ylabel("True Digit")
     plt.tight_layout()
     output_name = title_prefix.lower().replace(" ", "_")
-    plt.savefig(BASE_DIR / f"cm_{output_name}.png")
+    plt.savefig(BASE_DIR / f"{output_name}_heat.png")
     plt.show()
 
     return all_preds, all_labels
@@ -155,7 +155,7 @@ mnist_test_dataset = datasets.MNIST(
 
 mnist_test_loader = DataLoader(mnist_test_dataset, batch_size=BATCH_SIZE, shuffle=True)
 
-evaluate_dataset(model, mnist_test_loader, "MNIST Test Data")
+evaluate_dataset(model, mnist_test_loader, "MNIST")
 
 # Evaluate and plot the group-collected handwritten images.
 images, labels = ProjectDataLoader(BASE_DIR / "digits")
@@ -165,7 +165,7 @@ if images:
 
     project_loader = DataLoader(TensorDataset(image_tensors, label_tensor), batch_size=BATCH_SIZE, shuffle=False)
     
-    predictions, labels = evaluate_dataset(model, project_loader, "Group Collected Data")
+    predictions, labels = evaluate_dataset(model, project_loader, "Groups")
 
     images_per_page = 25
     page_count = (len(images) + images_per_page - 1) // images_per_page
