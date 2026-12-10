@@ -11,6 +11,7 @@ if not MODEL_PATH.is_file():
     raise SystemExit(f"Trained model not found at {MODEL_PATH}. Run `python train.py` first to train and save it.")
 
 import matplotlib.pyplot as plt
+from matplotlib.widgets import Button
 import numpy as np
 import seaborn as sns
 import torch
@@ -152,44 +153,62 @@ mnist_test_dataset = datasets.MNIST(
     transform=test_transform,
 )
 
-mnist_test_loader = DataLoader(mnist_test_dataset, batch_size=BATCH_SIZE, shuffle=False)
+mnist_test_loader = DataLoader(mnist_test_dataset, batch_size=BATCH_SIZE, shuffle=True)
 
 evaluate_dataset(model, mnist_test_loader, "MNIST Test Data")
 
 # Evaluate and plot the group-collected handwritten images.
-project_images, project_labels = ProjectDataLoader(BASE_DIR / "digits")
-if project_images:
-    image_tensors = torch.stack([
-        test_transform(Image.fromarray(image)) for image in project_images
-    ])
-    label_tensor = torch.tensor(project_labels, dtype=torch.long)
-    project_loader = DataLoader(
-        TensorDataset(image_tensors, label_tensor),
-        batch_size=BATCH_SIZE,
-        shuffle=False,
-    )
-    predictions, labels = evaluate_dataset(
-        model, project_loader, "Group Collected Data"
-    )
+images, labels = ProjectDataLoader(BASE_DIR / "digits")
+if images:
+    image_tensors = torch.stack([test_transform(Image.fromarray(image)) for image in images])
+    label_tensor = torch.tensor(labels, dtype=torch.long)
 
-    plot_count = min(len(project_images), 25)
-    rows = (plot_count + 4) // 5
-    figure, axes = plt.subplots(rows, 5, figsize=(12, 2.6 * rows))
+    project_loader = DataLoader(TensorDataset(image_tensors, label_tensor), batch_size=BATCH_SIZE, shuffle=False)
+    
+    predictions, labels = evaluate_dataset(model, project_loader, "Group Collected Data")
+
+    images_per_page = 25
+    page_count = (len(images) + images_per_page - 1) // images_per_page
+    figure, axes = plt.subplots(5, 5, figsize=(12, 9))
     axes = np.array(axes).reshape(-1)
-    for index in range(plot_count):
-        axes[index].imshow(project_images[index], cmap="gray")
-        axes[index].set_title(
-            f"True: {labels[index]} | Pred: {predictions[index]}",
-            color="green" if labels[index] == predictions[index] else "red",
+    figure.subplots_adjust(left=0.04, right=0.96, bottom=0.12, top=0.84, hspace=0.48, wspace=0.2)
+
+    previous_button_ax = figure.add_axes([0.38, 0.035, 0.1, 0.05])
+    next_button_ax = figure.add_axes([0.52, 0.035, 0.1, 0.05])
+    previous_button = Button(previous_button_ax, "Previous")
+    next_button = Button(next_button_ax, "Next")
+    page_state = {"index": 0}
+
+    def show_page(page):
+        page = max(0, min(page, page_count - 1))
+        page_state["index"] = page
+        start = page * images_per_page
+
+        for offset, axis in enumerate(axes):
+            axis.clear()
+            image_index = start + offset
+            if image_index < len(images):
+                axis.imshow(images[image_index], cmap="gray")
+                axis.set_title(
+                    f"True: {labels[image_index]} | Pred: {predictions[image_index]}",
+                    color="green" if labels[image_index] == predictions[image_index] else "red",
+                    fontsize=9,
+                    pad=8,
+                )
+            axis.axis("off")
+
+        figure.suptitle(
+            f"Evaluated Group-Collected Handwritten Digits (Page {page + 1} of {page_count})",
+            y=0.97,
         )
-        axes[index].axis("off")
+        previous_button.set_active(page > 0)
+        next_button.set_active(page < page_count - 1)
+        figure.savefig(BASE_DIR / "evaluated_group_digits.png")
+        figure.canvas.draw_idle()
 
-    for index in range(plot_count, len(axes)):
-        axes[index].axis("off")
-
-    figure.suptitle("Evaluated Group-Collected Handwritten Digits")
-    figure.tight_layout()
-    figure.savefig(BASE_DIR / "evaluated_group_digits.png")
+    previous_button.on_clicked(lambda _event: show_page(page_state["index"] - 1))
+    next_button.on_clicked(lambda _event: show_page(page_state["index"] + 1))
+    show_page(0)
     plt.show()
 else:
     print(f"No valid PNG images found in {BASE_DIR / 'digits'}; skipping image evaluation.")    # should never happen

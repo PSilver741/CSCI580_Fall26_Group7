@@ -36,9 +36,7 @@ test_transform = transforms.Compose([
 ])
 
 # Download and split MNIST dataset (50k Train / 10k Validation / 10k Test)
-raw_train_data = datasets.MNIST(
-    root=str(BASE_DIR / "MNIST_data"), train=True, download=True
-)
+raw_train_data = datasets.MNIST(root=str(BASE_DIR / "MNIST_data"), train=True, download=True)
 train_sub, val_sub = random_split(raw_train_data, [50000, 10000])
 
 # Wrapper to apply different transforms to train and validation splits
